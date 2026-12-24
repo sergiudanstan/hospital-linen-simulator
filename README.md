@@ -7,7 +7,23 @@
 
 Browser simulator of RFID-tracked hospital linen flow, with a Romanian UI. It models clean linen entering through a first gateway, being distributed to three hospital floors, returning through a second gateway as dirty linen, and cycling through an external laundry.
 
-**Live:** https://sergiudanstan.github.io/hospital-linen-simulator/
+**[Open the live simulator](https://sergiudanstan.github.io/hospital-linen-simulator/)** · [Release history](https://github.com/sergiudanstan/hospital-linen-simulator/releases)
+
+> Demonstration and educational model using synthetic inventory. No RFID reader, patient data, clinical decision-making, persistence or hospital-system integration is provided.
+
+## System overview
+
+```mermaid
+flowchart LR
+  A[RFID gateway 1] --> B[Clean inventory]
+  B --> C[Three hospital floors]
+  C --> D[RFID gateway 2]
+  D --> E[Dirty inventory]
+  E --> F[External laundry]
+  F --> A
+```
+
+The gateways and laundry actions are simulated; the quantity displayed at each stage is derived from the current in-memory state.
 
 ## What it models
 
@@ -28,7 +44,7 @@ State is kept in memory only: reloading the page resets it.
 | `hospital-linen-simulator.jsx` | The same component as an ES module (`export default`) for a bundled React project. It is not identical to the page: it has drifted in accent colours and spacing. |
 | `plan.md` | Notes on the component structure, state and operations. It still refers to a `hospital-linen-simulator.html` file that does not exist; the page is `index.html`. |
 
-React, ReactDOM and Babel are loaded from unpkg without a pinned patch version (`react@18`, `@babel/standalone` latest).
+React and ReactDOM 18.3.1 and Babel standalone 8.1.9 are loaded from unpkg using exact versions and SHA-384 Subresource Integrity checks. The browser refuses changed script bytes; network access to the CDN remains necessary.
 
 ## Run
 
@@ -46,5 +62,11 @@ npm test                   # headless Chrome: page loads without errors, pickup 
 ```
 
 The test needs Google Chrome (set `PW_CHANNEL=chromium` to use Playwright's own Chromium) and network access to unpkg. The `.jsx` file is not covered by the test.
+
+## Verification and limitations
+
+The smoke test checks rendering, request errors, the scheduled laundry transfer and return, conservation of the total inventory, empty/repeated transfers, pinned runtime dependencies and event-log entries. CI additionally runs CodeQL and dependency/workflow audits. The npm audit covers the locked test dependencies, not the CDN runtime packages.
+
+This is not a production RFID or hospital-management system. The model has no authentication, database, audit retention, or hardware connection. The JSX module is a separately maintained example; the standalone page is the tested deployment.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [CHANGELOG.md](CHANGELOG.md).
