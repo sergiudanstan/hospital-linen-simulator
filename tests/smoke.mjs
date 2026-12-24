@@ -42,21 +42,41 @@ const kpi = (label) => page.evaluate((l) => {
 await page.goto(url, { waitUntil: "load" });
 await page.waitForSelector("#root svg", { timeout: 20000 }).catch(() => problems.push("app did not render an SVG flow diagram"));
 
+const dependencies = await page.locator("head script[src]").evaluateAll((scripts) =>
+  scripts.map(({ src, integrity, crossOrigin }) => ({ src, integrity, crossOrigin }))
+);
+check(dependencies.length === 3 && dependencies.every(({ src, integrity, crossOrigin }) =>
+  /@\d+\.\d+\.\d+\//.test(src) && /^sha384-[A-Za-z0-9+/]{64}$/.test(integrity) && crossOrigin === "anonymous"
+), "runtime scripts must use exact versions, SHA-384 SRI and anonymous CORS");
+
 const dirty0 = await kpi("Camera Murdara");
 const ext0 = await kpi("La Spalatorie");
 const total0 = await kpi("Total General");
 check(dirty0 > 0 && ext0 === 0 && total0 > 0, `unexpected initial KPIs: dirty=${dirty0} laundry=${ext0} total=${total0}`);
+
+const clean0 = await kpi("Camera Curata");
+await page.getByRole("button", { name: /^Primeste tot/ }).click();
+check((await kpi("Camera Curata")) === clean0 && (await kpi("Total General")) === total0,
+  "return from empty laundry changed inventory");
 
 await page.getByRole("button", { name: /^Trimite tot/ }).click();
 check((await kpi("Camera Murdara")) === 0, "Camera Murdara not emptied by the pickup");
 check((await kpi("La Spalatorie")) === dirty0, "La Spalatorie did not receive the dirty items");
 check((await kpi("Total General")) === total0, "pickup changed the grand total");
 
+await page.getByRole("button", { name: /^Trimite tot/ }).click();
+check((await kpi("La Spalatorie")) === dirty0 && (await kpi("Total General")) === total0,
+  "second pickup from empty dirty room duplicated items");
+
 const curata1 = await kpi("Camera Curata");
 await page.getByRole("button", { name: /^Primeste tot/ }).click();
 check((await kpi("La Spalatorie")) === 0, "La Spalatorie not emptied by the return");
 check((await kpi("Camera Curata")) === curata1 + dirty0, "Camera Curata did not receive the returned items");
 check((await kpi("Total General")) === total0, "return changed the grand total");
+
+await page.getByRole("button", { name: /^Primeste tot/ }).click();
+check((await kpi("Camera Curata")) === curata1 + dirty0 && (await kpi("Total General")) === total0,
+  "second return duplicated items");
 
 await page.getByRole("button", { name: "Jurnal" }).click();
 const logText = await page.locator("#root").innerText();
